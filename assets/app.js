@@ -1,4 +1,5 @@
 import { platforms, issues, sources, milestones, updated } from '../data/editorial.js';
+import { gossipEvents, gossipUpdated, gossipDate, gossipTerms, filterGossip } from '../data/gossip.js';
 
 const main = document.querySelector('main');
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -57,9 +58,9 @@ function renderHome() {
   ];
   const last = safeRead('chronicle-last');
   let resume = '';
-  try { const r = JSON.parse(last); if(r?.route && r?.title && /^\/(platform|issue|contest)\/[a-z0-9-]+$/.test(r.route)) resume = link(r.route, `继续阅读：${escape(r.title)} →`, 'text-link'); } catch {}
-  main.innerHTML = `<section class="hero"><div class="hero-copy"><div class="eyebrow">算法竞赛的记录与回望</div><h1>算竞纪事</h1><p class="hero-subtitle">从题库到赛场</p><p class="hero-description">记录在线评测平台的沿革，<br>整理历年赛事与奖项，留存公共讨论。<br>以简短的文字，连接散落的竞赛史料。</p><div class="hero-actions">${link('/platforms','翻开此书 <span>→</span>','primary')}${link('/about','编纂说明 <span>↗</span>','text-link')}</div><div class="hero-footnote">平台 · 赛事 · 议题 &nbsp; / &nbsp; 首辑 ${updated}</div>${resume ? `<div style="margin-top:15px">${resume}</div>`:''}</div><div class="book-art" aria-label="书页装帧：UVa 于 1997 年开放，Codeforces 于 2010 年举办首轮，洛谷于 2013 年创建，北京大学于 2024 年获 WF 冠军"><div class="book-page"><div class="book-inner"><div class="book-title"><strong>竞赛沿革</strong><span>首辑 · 总览</span></div><div class="book-columns" aria-hidden="true"><div class="book-column"><span class="book-year">1997</span><span class="book-words">UVa 公开评测</span></div><div class="book-column"><span class="book-year">2010</span><span class="book-words">CF 首轮</span></div><div class="book-column"><span class="book-year">2013</span><span class="book-words">洛谷创建</span></div><div class="book-column"><span class="book-year">2024</span><span class="book-words">北大获世界冠军</span></div></div><div class="book-bottom"><span>平台有沿革 · 赛事有年表</span><div class="stamp" aria-hidden="true"><span>算</span><span>竞</span><span>纪</span><span>事</span></div></div></div></div><span class="book-caption" aria-hidden="true">从一份提交，到一段共同的记忆</span></div><span class="hero-edition">VOLUME I &nbsp; / &nbsp; AN OPEN CHRONICLE</span></section>
-  <section class="section"><div class="section-heading"><h2>全书目录 <small>CONTENTS</small></h2><span class="small-cap">三卷 · 持续编纂</span></div><div class="volumes">${[
+  try { const r = JSON.parse(last); if(r?.route && r?.title && /^\/(platform|issue|contest|gossip)\/[a-z0-9-]+$/.test(r.route)) resume = link(r.route, `继续阅读：${escape(r.title)} →`, 'text-link'); } catch {}
+  main.innerHTML = `<section class="hero"><div class="hero-copy"><div class="eyebrow">算法竞赛的记录与回望</div><h1>算竞纪事</h1><p class="hero-subtitle">从题库到赛场</p><p class="hero-description">记录在线评测平台的沿革，<br>整理历年赛事与奖项，留存公共讨论。<br>以简短的文字，连接散落的竞赛史料。</p><div class="hero-actions">${link('/gossip','去吃瓜 <span>→</span>','primary')}${link('/about','编纂说明 <span>↗</span>','text-link')}</div><div class="hero-footnote">平台 · 赛事 · 议题 &nbsp; / &nbsp; 首辑 ${updated}</div>${resume ? `<div style="margin-top:15px">${resume}</div>`:''}</div><div class="book-art" aria-label="书页装帧：UVa 于 1997 年开放，Codeforces 于 2010 年举办首轮，洛谷于 2013 年创建，北京大学于 2024 年获 WF 冠军"><div class="book-page"><div class="book-inner"><div class="book-title"><strong>竞赛沿革</strong><span>首辑 · 总览</span></div><div class="book-columns" aria-hidden="true"><div class="book-column"><span class="book-year">1997</span><span class="book-words">UVa 公开评测</span></div><div class="book-column"><span class="book-year">2010</span><span class="book-words">CF 首轮</span></div><div class="book-column"><span class="book-year">2013</span><span class="book-words">洛谷创建</span></div><div class="book-column"><span class="book-year">2024</span><span class="book-words">北大获世界冠军</span></div></div><div class="book-bottom"><span>平台有沿革 · 赛事有年表</span><div class="stamp" aria-hidden="true"><span>算</span><span>竞</span><span>纪</span><span>事</span></div></div></div></div><span class="book-caption" aria-hidden="true">从一份提交，到一段共同的记忆</span></div><span class="hero-edition">VOLUME I &nbsp; / &nbsp; AN OPEN CHRONICLE</span></section>
+  <section class="gossip-home"><div><span class="eyebrow">NEW / 赛场之外</span><h2>最近，赛场外发生了什么？</h2><p>西安的四题金银铜、武汉的打星奖牌、荆州与沈阳的名额争议。按年份和赛站，一件件看。</p></div>${link('/gossip','算竞吃瓜集锦 <span>↗</span>','primary')}</section><section class="section"><div class="section-heading"><h2>全书目录 <small>CONTENTS</small></h2><span class="small-cap">三卷 · 持续编纂</span></div><div class="volumes">${[
     {n:'卷一',title:'平台列传',text:'从早期高校题库，到定期比赛与学习社区。',meta:`${platforms.length} 个平台 · 按时间阅读`,route:'/platforms'},
     {n:'卷二',title:'赛事年表',text:'按赛季与赛站检索 ICPC、CCPC 和世界总决赛。',meta:hasData ? `${archive.contests.length} 场赛事索引 · 来源逐场标注` : '赛事档案 · 来源逐场标注',route:'/contests'},
     {n:'卷三',title:'公共议题',text:'记录争议的经过、材料与回应，注明尚未核实之处。',meta:`${issues.length} 个条目 · 事实与说法分列`,route:'/issues'},
@@ -82,6 +83,42 @@ function renderPlatform(id) {
   const p=platforms.find(p=>p.id===id); if(!p)return renderNotFound();
   recordReading(`/platform/${id}`,p.name);
   main.innerHTML=`<div class="page-shell">${breadcrumb('平台列传','/platforms',p.short)}<div class="reading-layout">${readingAside(platforms,'platform',id)}<article><header class="article-header"><span class="eyebrow">平台列传 / ${p.year}</span><h1>${p.name}</h1><p class="deck">${p.deck}</p><div class="article-meta"><span>${p.region} · ${p.tag}</span><span>${p.sources.length} 份参考资料</span><span>核录于 ${updated}</span></div></header><div class="article-body">${p.paragraphs.map(t=>`<p>${t}</p>`).join('')}<h2>沿革简表</h2>${chronology(p.milestones)}<h2>参考资料</h2>${sourceList(p.sources)}</div>${nextArticles(platforms,'platform',id)}</article></div></div>`;
+}
+function gossipDiscussion(event, label = '去知乎看讨论') {
+  const url = event.zhihuUrl || `https://www.zhihu.com/search?type=content&q=${encodeURIComponent(event.zhihuQuery)}`;
+  return `<a class="gossip-discussion ${event.zhihuUrl ? '' : 'is-search'}" href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(event.zhihuUrl ? label : '知乎搜索 · 原帖待补')} <span aria-hidden="true">↗</span></a>`;
+}
+function gossipCard(event) {
+  const date = gossipDate(event);
+  return `<article class="gossip-entry" id="${escape(event.id)}"><div class="gossip-date">${date ? `<time datetime="${escape(date)}">${escape(date.slice(5).replace('-', '.'))}</time>` : '<span>待补</span>'}<small>${event.eventDate ? '事件日期' : date ? '赛事日期' : '日期待补'}</small><span>${escape(event.phase)}</span></div><div class="gossip-card"><div class="gossip-card-meta"><span class="gossip-series ${event.series === 'CCPC' ? 'is-ccpc' : ''}">${escape(event.series)}</span><strong>${escape(event.station)}站</strong><span>${escape(event.category)}</span><span class="gossip-status ${event.zhihuUrl ? 'has-source' : ''}">${escape(event.status)}</span></div><h3>${link(`/gossip/${event.id}`, escape(event.title))}</h3><p>${escape(event.summary)}</p><div class="gossip-card-foot">${gossipDiscussion(event)}${link(`/gossip/${event.id}`, '经过与来源 →', 'text-link')}</div></div></article>`;
+}
+function renderGossip(params) {
+  const years = [...new Set(gossipEvents.map(event => event.year))].sort((a,b) => b-a);
+  const stations = [...new Set(gossipEvents.map(event => event.station))];
+  const option = (value, label, key) => `<option value="${escape(value)}" ${params.get(key) === String(value) ? 'selected' : ''}>${escape(label)}</option>`;
+  main.innerHTML = `<div class="page-shell gossip-shell"><header class="gossip-heading"><div><span class="eyebrow">赛场之外 / XCPC TALK</span><h1>算竞吃瓜集锦<span class="gossip-dot">。</span></h1><p>哪年、哪站、出了什么事。<br>用一条时间线，找到讨论的来龙去脉。</p></div><div class="gossip-heading-note"><span>吃瓜，也留个出处。</span><small>${gossipEvents.length} 件事件 · 更新于 ${gossipUpdated}</small></div></header><form class="filters gossip-filters" id="gossip-filters"><label class="filter-field">年份<select name="year" aria-label="事件年份"><option value="all">全部年份</option>${years.map(year => option(year, `${year} 年`, 'year')).join('')}</select></label><label class="filter-field">赛事<select name="series" aria-label="事件赛事"><option value="all">全部赛事</option>${['ICPC','CCPC'].map(series => option(series, series, 'series')).join('')}</select></label><label class="filter-field">赛站<select name="station" aria-label="事件赛站"><option value="all">全部赛站</option>${stations.map(station => option(station, `${station}站`, 'station')).join('')}</select></label><label class="filter-field gossip-order">时间顺序<select name="order" aria-label="事件时间顺序">${option('newest','从近到远','order')}${option('oldest','从远到近','order')}</select></label><label class="filter-field filter-search">搜点什么<input name="q" type="search" value="${escape(params.get('q') || '')}" placeholder="如：外卡、打星、败类" aria-label="搜索争议事件"></label></form><div class="gossip-timeline-note">按年份与时间排列；已知事件日直接标注，日期未齐的条目暂按赛事日归档。</div><div id="gossip-results" aria-live="polite"></div><aside class="gossip-contribute"><div><h2>还记得哪件事？</h2><p>带上年份、ICPC／CCPC、赛站和原帖链接，一起把时间线补全。</p></div><a class="text-link" href="https://github.com/Code92007/algorithm-chronicle/issues/new?title=${encodeURIComponent('补充吃瓜事件：')}&body=${encodeURIComponent('年份：\n赛事（ICPC / CCPC）：\n赛站：\n事件标题：\n事件日期（不知道可留空）：\n知乎原帖链接：\n简要经过与后续回应：\n')}" target="_blank" rel="noopener noreferrer">补充事件 / 勘误 ↗</a></aside></div>`;
+  const form = document.getElementById('gossip-filters');
+  form.addEventListener('submit', event => event.preventDefault());
+  form.addEventListener('input', () => updateGossipResults(true));
+  updateGossipResults(false);
+}
+function updateGossipResults(updateURL) {
+  const form = document.getElementById('gossip-filters');
+  if (!form) return;
+  const params = new URLSearchParams(new FormData(form));
+  for (const [key, value] of [...params]) if (value === 'all' || !value || (key === 'order' && value === 'newest')) params.delete(key);
+  if (updateURL) history.replaceState(null, '', `#/gossip${params.size ? '?' + params : ''}`);
+  const events = filterGossip(gossipEvents, params);
+  const years = [...new Set(events.map(event => event.year))];
+  document.getElementById('gossip-results').innerHTML = `<div class="gossip-results-count"><span>${events.length} 件事件</span><button data-action="reset-gossip" type="button">清除筛选 ↺</button></div>${events.length ? years.map(year => `<section class="gossip-year-group" aria-labelledby="gossip-year-${year}"><div class="gossip-year-heading"><h2 id="gossip-year-${year}">${year}<span>年</span></h2><span>${events.filter(event => event.year === year).length} 件事件</span></div><div class="gossip-timeline">${events.filter(event => event.year === year).map(gossipCard).join('')}</div></section>`).join('') : '<div class="empty"><h2>这次没搜到瓜</h2><p>换个关键词，或清除筛选看看。</p><button data-action="reset-gossip" type="button">查看全部事件</button></div>'}`;
+}
+function renderGossipEvent(id) {
+  const event = gossipEvents.find(event => event.id === id);
+  if (!event) return renderNotFound();
+  const date = gossipDate(event);
+  recordReading(`/gossip/${id}`, event.title);
+  const sourceItems = event.sources.map(source => `<li><span class="tag">${escape(source.type)}</span>${source.url ? external(source.url, source.label) : `<span>${escape(source.label)}</span>`}</li>`).join('');
+  main.innerHTML = `<div class="page-shell gossip-shell">${breadcrumb('吃瓜集锦','/gossip',event.station + '站')}<article class="gossip-detail"><header class="article-header"><span class="eyebrow">${event.year} / ${escape(event.series)} · ${escape(event.station)}站</span><h1>${escape(event.title)}</h1><div class="article-meta"><span>${date ? `${escape(date)} · ${event.eventDate ? '事件日期' : '赛事日期'}` : '日期待补'}</span><span>${escape(event.phase)}</span><span>${escape(event.category)}</span><span>${escape(event.status)}</span></div><p class="gossip-detail-summary">${escape(event.summary)}</p>${gossipDiscussion(event)}</header><div class="article-body"><h2>这件事在讨论什么</h2>${event.details.map(text => `<p>${escape(text)}</p>`).join('')}<h2>原帖与相关材料</h2>${sourceItems ? `<ul class="gossip-source-list">${sourceItems}</ul>` : '<p>对应的知乎原帖待补，暂提供站内搜索入口。</p>'}<p class="gossip-detail-note">${escape(event.note)}</p><p class="gossip-date-explanation">${event.eventDate ? '' : '时间线暂按赛事日期归档，具体争议发生日期待补。'} 条目更新于 ${gossipUpdated}。</p></div><div class="article-next">${link('/gossip', '← 返回吃瓜时间线')}${link(`/gossip?year=${event.year}&series=${event.series}`, `查看 ${event.year} ${event.series} 事件 →`)}</div></article></div>`;
 }
 function renderIssues() {
   main.innerHTML=`<div class="page-shell">${heading('卷三 / PUBLIC DISCUSSIONS','公共议题','简记公开事件，附上原始材料。对讨论中的不同说法注明归属，对未能核验的内容保留边界。')}<div class="notice">首辑收录 NOIP 暂停与恢复、银川站争议，以及一则 AI 规则沿革。仅有讨论入口的条目，不据此判断责任。</div>${issues.map(p=>link(`/issue/${p.id}`,`<div class="issue-year">${p.year}</div><div><span class="tag">${p.category}</span> <span class="tag red">${p.status}</span><h2>${p.title}</h2><p>${p.deck}</p></div><span class="arrow">↗</span>`,'issue-card')).join('')}</div>`;
@@ -142,9 +179,9 @@ function render() {
   const params=new URLSearchParams(query);
   activeContest=null;
   document.querySelector('nav').classList.remove('open');document.querySelector('[data-action=menu]').setAttribute('aria-expanded','false');document.querySelector('[data-action=menu]').setAttribute('aria-label','展开导航');
-  const section=path==='/'?'home':path.startsWith('/platform')?'platforms':path.startsWith('/contest')?'contests':path.startsWith('/issue')?'issues':path==='/sources'?'sources':'';
+  const section=path==='/'?'home':path.startsWith('/platform')?'platforms':path.startsWith('/contest')?'contests':path.startsWith('/gossip')?'gossip':path.startsWith('/issue')?'issues':path==='/sources'?'sources':'';
   for(const a of document.querySelectorAll('[data-nav]')){if(a.dataset.nav===section)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
-  if(path==='/')renderHome();else if(path==='/platforms')renderPlatforms();else if(path.startsWith('/platform/'))renderPlatform(path.split('/')[2]);else if(path==='/contests')renderContests(params);else if(path.startsWith('/contest/'))renderContest(path.split('/')[2]);else if(path==='/issues')renderIssues();else if(path.startsWith('/issue/'))renderIssue(path.split('/')[2]);else if(path==='/sources')renderSources();else if(path==='/about')renderAbout();else renderNotFound();
+  if(path==='/')renderHome();else if(path==='/gossip')renderGossip(params);else if(path.startsWith('/gossip/'))renderGossipEvent(path.split('/')[2]);else if(path==='/platforms')renderPlatforms();else if(path.startsWith('/platform/'))renderPlatform(path.split('/')[2]);else if(path==='/contests')renderContests(params);else if(path.startsWith('/contest/'))renderContest(path.split('/')[2]);else if(path==='/issues')renderIssues();else if(path.startsWith('/issue/'))renderIssue(path.split('/')[2]);else if(path==='/sources')renderSources();else if(path==='/about')renderAbout();else renderNotFound();
   document.title=path==='/'?'算竞纪事 · 从题库到赛场':`${main.querySelector('h1')?.textContent||'总览'} · 算竞纪事`;
   window.scrollTo({top:0,behavior:'instant'});
 }
@@ -153,7 +190,7 @@ function openSearch() {const d=document.getElementById('search-dialog');if(!d.op
 function search(value) {
   const q=value.trim().toLocaleLowerCase();
   const items=q?searchIndex.filter(i=>i.search.includes(q)).slice(0,30):[];
-  document.getElementById('search-results').innerHTML=!q?'<p class="search-hint">可以试试：Codeforces、南京、北京大学、银川。</p>':items.length?items.map(i=>link(i.route,`<span>${escape(i.kind)}</span><strong>${escape(i.title)}</strong><p>${escape(i.deck)}</p>`,'search-result')).join(''):'<p class="search-hint">没有找到相关条目。试试更短的关键词。</p>';
+  document.getElementById('search-results').innerHTML=!q?'<p class="search-hint">可以试试：西安、外卡、打星、Codeforces、北京大学。</p>':items.length?items.map(i=>link(i.route,`<span>${escape(i.kind)}</span><strong>${escape(i.title)}</strong><p>${escape(i.deck)}</p>`,'search-result')).join(''):'<p class="search-hint">没有找到相关条目。试试更短的关键词。</p>';
 }
 document.addEventListener('click',event=>{
   if(event.target.closest('.skip')){event.preventDefault();main.focus({preventScroll:true});main.scrollIntoView();return;}
@@ -168,6 +205,7 @@ document.addEventListener('click',event=>{
   if(action==='font-smaller'||action==='font-larger'){const current=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--reading-size'))||18;const size=Math.min(24,Math.max(16,current+(action==='font-larger'?1:-1)));document.documentElement.style.setProperty('--reading-size',`${size}px`);safeWrite('chronicle-font',String(size));toast(`正文字号 ${size}px`);}
   if(action==='bookmark'){let entries=[];try{entries=JSON.parse(safeRead('chronicle-bookmarks')||'[]');}catch{}const route=button.dataset.route;const exists=entries.includes(route);entries=exists?entries.filter(e=>e!==route):[...entries,route];safeWrite('chronicle-bookmarks',JSON.stringify(entries));button.textContent=exists?'收藏':'已收藏';toast(exists?'已取消收藏':'已保存到本机收藏');}
   if(action==='reset-filters'){location.hash='/contests';}
+  if(action==='reset-gossip'){if(location.hash==='#/gossip')renderGossip(new URLSearchParams());else location.hash='/gossip';}
   if(action==='export'&&activeContest){const cell=v=>`"${String(v??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')}"`;const lines=[['名次','学校','队伍','奖项或区间','解题数','罚时（分钟）','来源','口径'],...filteredWinners().map(w=>[w.rank,w.school,w.team,medals[w.medal],w.solved,w.penalty,activeContest.source,activeContest.note])];const blob=new Blob(['\ufeff'+lines.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`${activeContest.id}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('已导出当前筛选记录');}
 });
 document.getElementById('global-search').addEventListener('input',e=>search(e.target.value));
@@ -176,5 +214,5 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 window.addEventListener('hashchange',()=>{render();main.focus({preventScroll:true});});
 
 try {const response=await fetch(new URL('../data/contests.json',import.meta.url));if(!response.ok)throw new Error('archive');archive=await response.json();}catch{archiveFailed=true;}
-searchIndex=[...platforms.map(p=>({kind:'平台列传',title:p.name,deck:p.deck,route:`/platform/${p.id}`,search:`${p.name} ${p.short} ${p.year} ${p.deck} ${p.paragraphs.join(' ')}`.toLocaleLowerCase()})),...issues.map(p=>({kind:'公共议题',title:p.title,deck:p.deck,route:`/issue/${p.id}`,search:`${p.title} ${p.year} ${p.facts.join(' ')}`.toLocaleLowerCase()})),...archive.contests.map(c=>({kind:`赛事年表 · ${c.year}`,title:c.title,deck:`${c.date} · ${c.provenance}`,route:`/contest/${c.id}`,search:contestTerms(c)}))];
+searchIndex=[...gossipEvents.map(event=>({kind:`吃瓜集锦 · ${event.year} · ${event.series} · ${event.station}站`,title:event.title,deck:event.summary,route:`/gossip/${event.id}`,search:gossipTerms(event)})),...platforms.map(p=>({kind:'平台列传',title:p.name,deck:p.deck,route:`/platform/${p.id}`,search:`${p.name} ${p.short} ${p.year} ${p.deck} ${p.paragraphs.join(' ')}`.toLocaleLowerCase()})),...issues.map(p=>({kind:'公共议题',title:p.title,deck:p.deck,route:`/issue/${p.id}`,search:`${p.title} ${p.year} ${p.facts.join(' ')}`.toLocaleLowerCase()})),...archive.contests.map(c=>({kind:`赛事年表 · ${c.year}`,title:c.title,deck:`${c.date} · ${c.provenance}`,route:`/contest/${c.id}`,search:contestTerms(c)}))];
 render();
