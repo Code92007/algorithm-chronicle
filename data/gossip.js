@@ -7,6 +7,12 @@ export const gossipEvents = [
     year: 2026, series: 'ICPC', station: '西安', contestDate: '2026-10-18', eventDate: null,
     phase: '赛后', category: '命题与言论', status: '已有原帖',
     title: '四题横跨金银铜，赛后又起“败类”发言风波',
+    meme: {
+      title: '大窑橙诺', wordplay: '橙诺 / 陈诺',
+      explanation: '“橙诺”谐音出题人陈诺的名字，对应西安站的命题与赛后发言争议。',
+      image: 'assets/images/gossip/dayao-chengnuo.png', width: 750, height: 1334,
+      alt: '大窑橙诺橙味汽水海报，橙色背景上有两瓶汽水与橙子', color: '#ffcf78'
+    },
     summary: '选手质疑题目梯度与区分度：同为四题的队伍横跨金、银、铜牌区。赛后群聊中，个别命题成员的“败类”“不配打这个比赛”等措辞又引发争论。',
     details: [
       '知乎赛后评价帖讨论了四题队伍横跨三个奖牌区的情况，焦点包括题目梯度、区分度，以及罚时对同解题数队伍排名的影响。',
@@ -30,6 +36,12 @@ export const gossipEvents = [
     year: 2026, series: 'ICPC', station: '武汉', contestDate: '2026-11-01', eventDate: null,
     phase: '赛后', category: '打星与奖牌', status: '已有原帖',
     title: '打星队定制奖牌，赛后引出“请求 DQ”争议',
+    meme: {
+      title: 'DQ 冰激凌', wordplay: 'DQ / 取消资格',
+      explanation: 'DQ 既是冰激凌品牌，也是取消资格的缩写；借这一双关，调侃武汉站的“请求 DQ”争议。',
+      image: 'assets/images/gossip/dq-ice-cream.jpg', width: 436, height: 775,
+      alt: 'DQ 冰激凌海报，蓝白色杯身上印着 DQ 标志', color: '#f2e6d0'
+    },
     summary: '武汉站打星选手定制奖牌，引发对奖牌样式、打星队获奖边界与沟通方式的争论。相关回应提到“请求 DQ（取消资格）”的措辞，进一步激化分歧。',
     details: [
       '事件由打星选手定制奖牌引起：一方把它看作自费留念，另一方质疑使用与赛事奖牌相同的样式，以及不参与获奖的队伍能否自行制作奖牌。',
@@ -67,6 +79,12 @@ export const gossipEvents = [
     year: 2026, series: 'ICPC', station: '沈阳', contestDate: '2026-11-15', eventDate: null,
     phase: '赛前', category: '名额分配', status: '已有原帖',
     title: '400 变 401：山东理工多出一队，名额从哪来？',
+    meme: {
+      title: '401 汽水', wordplay: '400 + 1 / 401',
+      explanation: '用“401”汽水的名字，调侃沈阳站多出一支队伍、总数从 400 变为 401 的名额争议。',
+      image: 'assets/images/gossip/401-soda.jpg', width: 530, height: 700,
+      alt: '401 汽水黄色海报，玻璃瓶旁写着“我喝的是401”', color: '#ffd649'
+    },
     summary: '参赛手册列出山东理工大学三支队伍，热身赛榜单却出现第四支、总队数由 400 变为 401。自述同校选手的答主质疑：名单公布后追加名额，依据是什么？',
     details: [
       '知乎答主“杨丶老爹”自述来自山东理工大学：按网络赛排名获得两个正式名额，加上申请的一个女队名额，共三支队伍，均列入参赛手册。',
@@ -85,7 +103,7 @@ export const gossipEvents = [
 ];
 
 export const gossipDate = event => event.eventDate || event.contestDate || null;
-export const gossipTerms = event => [event.title, event.year, event.series, event.station, event.category, event.summary, ...event.details].join(' ').toLocaleLowerCase();
+export const gossipTerms = event => [event.title, event.year, event.series, event.station, event.category, event.summary, ...event.details, event.meme?.title, event.meme?.wordplay, event.meme?.explanation].filter(Boolean).join(' ').toLocaleLowerCase();
 
 export function filterGossip(events, params) {
   const q = (params.get('q') || '').trim().toLocaleLowerCase();
