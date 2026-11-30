@@ -1,5 +1,6 @@
 import { platforms, issues, sources, milestones, updated } from '../data/editorial.js';
 import { gossipEvents, gossipUpdated, gossipDate, gossipTerms, filterGossip } from '../data/gossip.js';
+import { pigPortraits } from '../data/pigs.js';
 
 const main = document.querySelector('main');
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -17,6 +18,10 @@ let archiveFailed = false;
 let activeContest = null;
 let toastTimer;
 let searchIndex = [];
+const pigNames = {};
+let pigNamesFailed = false;
+const pigName = pig => pigNames[pig.id] || pig.name;
+const pigEditURL = pig => `https://github.com/Code92007/algorithm-chronicle/edit/main/data/pig-names/${pig.id}.json`;
 
 if (safeRead('chronicle-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
 document.documentElement.style.setProperty('--reading-size', `${Math.min(24, Math.max(16, Number(safeRead('chronicle-font')) || 18))}px`);
@@ -60,7 +65,7 @@ function renderHome() {
   let resume = '';
   try { const r = JSON.parse(last); if(r?.route && r?.title && /^\/(platform|issue|contest|gossip)\/[a-z0-9-]+$/.test(r.route)) resume = link(r.route, `继续阅读：${escape(r.title)} →`, 'text-link'); } catch {}
   main.innerHTML = `<section class="hero"><div class="hero-copy"><div class="eyebrow">算法竞赛的记录与回望</div><h1>算竞纪事</h1><p class="hero-subtitle">从题库到赛场</p><p class="hero-description">记录在线评测平台的沿革，<br>整理历年赛事与奖项，留存公共讨论。<br>以简短的文字，连接散落的竞赛史料。</p><div class="hero-actions">${link('/gossip','去吃瓜 <span>→</span>','primary')}${link('/about','编纂说明 <span>↗</span>','text-link')}</div><div class="hero-footnote">平台 · 赛事 · 议题 &nbsp; / &nbsp; 首辑 ${updated}</div>${resume ? `<div style="margin-top:15px">${resume}</div>`:''}</div><div class="book-art" aria-label="书页装帧：UVa 于 1997 年开放，Codeforces 于 2010 年举办首轮，洛谷于 2013 年创建，北京大学于 2024 年获 WF 冠军"><div class="book-page"><div class="book-inner"><div class="book-title"><strong>竞赛沿革</strong><span>首辑 · 总览</span></div><div class="book-columns" aria-hidden="true"><div class="book-column"><span class="book-year">1997</span><span class="book-words">UVa 公开评测</span></div><div class="book-column"><span class="book-year">2010</span><span class="book-words">CF 首轮</span></div><div class="book-column"><span class="book-year">2013</span><span class="book-words">洛谷创建</span></div><div class="book-column"><span class="book-year">2024</span><span class="book-words">北大获世界冠军</span></div></div><div class="book-bottom"><span>平台有沿革 · 赛事有年表</span><div class="stamp" aria-hidden="true"><span>算</span><span>竞</span><span>纪</span><span>事</span></div></div></div></div><span class="book-caption" aria-hidden="true">从一份提交，到一段共同的记忆</span></div><span class="hero-edition">VOLUME I &nbsp; / &nbsp; AN OPEN CHRONICLE</span></section>
-  <section class="gossip-home"><div><span class="eyebrow">NEW / 赛场之外</span><h2>最近，赛场外发生了什么？</h2><p>西安的四题金银铜、武汉的打星奖牌、荆州与沈阳的名额争议。按年份和赛站，一件件看。</p></div>${link('/gossip','算竞吃瓜集锦 <span>↗</span>','primary')}</section><section class="section"><div class="section-heading"><h2>全书目录 <small>CONTENTS</small></h2><span class="small-cap">三卷 · 持续编纂</span></div><div class="volumes">${[
+  <section class="gossip-home"><div><span class="eyebrow">NEW / 赛场之外</span><h2>最近，赛场外发生了什么？</h2><p>西安的四题金银铜、武汉的打星奖牌、荆州与沈阳的名额争议。按年份和赛站，一件件看。</p></div>${link('/gossip','算竞吃瓜集锦 <span>↗</span>','primary')}</section><section class="pigs-home"><div class="pigs-home-copy"><span class="eyebrow">新开一堂 / 表情有名</span><h2>名猪堂</h2><p>各有其名，各有其梗。${pigPortraits.length} 位已入堂，等你来认。</p>${link('/pigs', '入堂一观 <span>→</span>', 'text-link')}</div><a class="pigs-home-portraits" href="#/pigs" aria-label="查看名猪堂全部画像">${pigPortraits.slice(0, 3).map(pig => `<img src="${pig.image}" alt="${escape(pigName(pig))}" width="${pig.width}" height="${pig.height}" loading="lazy">`).join('')}</a></section><section class="section"><div class="section-heading"><h2>全书目录 <small>CONTENTS</small></h2><span class="small-cap">三卷 · 持续编纂</span></div><div class="volumes">${[
     {n:'卷一',title:'平台列传',text:'从早期高校题库，到定期比赛与学习社区。',meta:`${platforms.length} 个平台 · 按时间阅读`,route:'/platforms'},
     {n:'卷二',title:'赛事年表',text:'按赛季与赛站检索 ICPC、CCPC 和世界总决赛。',meta:hasData ? `${archive.contests.length} 场赛事索引 · 来源逐场标注` : '赛事档案 · 来源逐场标注',route:'/contests'},
     {n:'卷三',title:'公共议题',text:'记录争议的经过、材料与回应，注明尚未核实之处。',meta:`${issues.length} 个条目 · 事实与说法分列`,route:'/issues'},
@@ -70,6 +75,29 @@ function renderHome() {
 }
 function renderPlatforms() {
   main.innerHTML = `<div class="page-shell">${heading('卷一 / PLATFORMS','平台列传','题库、比赛与社区各有来路。这里按可核对的时间线索，简记七个平台的早期记录与后续变化。')}<div class="platform-grid">${platforms.map((p,i) => link(`/platform/${p.id}`,`<span class="platform-year ${p.year.length>4?'long':''}">${p.year}</span><span class="small-cap">${String(i+1).padStart(2,'0')} / ${p.region}</span><h2>${p.name}</h2><p>${p.deck}</p><div class="card-foot"><span>${p.tag} · ${p.sources.length} 份参考资料</span><span>阅读全文 ↗</span></div>`,'platform-card')).join('')}</div></div>`;
+}
+function renderPigs(params) {
+  main.innerHTML = `<div class="page-shell pigs-shell"><header class="pigs-heading"><div><span class="eyebrow">别册 / 一图一名</span><h1>名猪堂<span class="pigs-seal" aria-hidden="true">入堂<br>留名</span></h1><p>各有其名，各有其梗。<br>那些名字里的小心思，都在这一堂。</p></div><div class="pigs-heading-note"><span>首批入堂</span><strong>${String(pigPortraits.length).padStart(2, '0')}<small>位</small></strong><span>表情包持续收录中</span></div></header><div class="pigs-gallery-heading"><h2>堂中诸位 <small>THE COLLECTION</small></h2><p>点击画像，看看大图 <span aria-hidden="true">↗</span></p></div><div class="pigs-grid">${pigPortraits.map((pig, i) => `<figure class="pig-card" data-pig-card="${pig.id}"><button class="pig-portrait" type="button" data-action="pig-open" data-pig="${pig.id}" aria-label="查看${escape(pigName(pig))}大图" aria-haspopup="dialog"><img src="${pig.image}" alt="${escape(pig.alt)}" width="${pig.width}" height="${pig.height}" ${i > 2 ? 'loading="lazy"' : ''} decoding="async"><span class="pig-zoom" aria-hidden="true">查看大图 ↗</span></button><figcaption><div><span class="pig-number">NO. ${String(i + 1).padStart(2, '0')}</span><h3>${escape(pigName(pig))}</h3>${pigNames[pig.id] ? `<small class="pig-original">图名：${escape(pig.name)}</small>` : ''}</div><div class="pig-card-actions"><a class="pig-edit" href="${pigEditURL(pig)}" target="_blank" rel="noopener noreferrer" aria-label="修改${escape(pig.name)}的全站备注">修改备注 ↗</a><a class="pig-save" href="${pig.image}" download="${escape(pig.name)}.jpg" aria-label="保存${escape(pig.name)}原图">保存原图 <span aria-hidden="true">↓</span></a></div></figcaption></figure>`).join('')}</div>${pigNamesFailed ? '<p class="pigs-name-note">部分备注暂未加载，先显示图片原名。刷新页面可重试。</p>' : ''}<details class="pigs-name-help"><summary>如何修改全站备注？</summary><p>点击画像下的“修改备注”，使用有仓库编辑权限的 GitHub 账号登录，将 <code>remark</code> 后的双引号内容改为备注名并提交到 main。自动发布完成后，所有访客都会看到新备注；留空即可恢复图名。</p></details><div class="pigs-endnote"><span class="pigs-end-seal" aria-hidden="true">续</span><p>来日方长，虚位以待。<small>更多名字，更多表情，慢慢入堂。</small></p>${link('/gossip', '再去吃个瓜 <span>→</span>', 'text-link')}</div></div>`;
+  if (params.has('show')) openPig(params.get('show'));
+}
+function openPig(id) {
+  const pig = pigPortraits.find(pig => pig.id === id);
+  if (!pig) return;
+  const dialog = document.getElementById('pig-dialog');
+  const index = pigPortraits.indexOf(pig);
+  dialog.dataset.pig = pig.id;
+  document.getElementById('pig-dialog-title').textContent = pigName(pig);
+  document.getElementById('pig-dialog-count').textContent = `${String(index + 1).padStart(2, '0')} / ${String(pigPortraits.length).padStart(2, '0')}`;
+  const image = document.getElementById('pig-dialog-image');
+  image.src = pig.image; image.alt = pig.alt; image.width = pig.width; image.height = pig.height;
+  const save = document.getElementById('pig-dialog-save');
+  save.href = pig.image; save.download = `${pig.name}.jpg`;
+  history.replaceState(null, '', `#/pigs?show=${pig.id}`);
+  if (!dialog.open) dialog.showModal();
+}
+function stepPig(direction) {
+  const index = pigPortraits.findIndex(pig => pig.id === document.getElementById('pig-dialog').dataset.pig);
+  openPig(pigPortraits[(index + direction + pigPortraits.length) % pigPortraits.length].id);
 }
 function recordReading(route, title) { safeWrite('chronicle-last',JSON.stringify({route,title})); }
 function readingAside(collection, kind, current) {
@@ -187,20 +215,21 @@ function render() {
   const raw=location.hash.slice(1)||'/';
   const [path,query='']=raw.split('?');
   const params=new URLSearchParams(query);
+  document.getElementById('pig-dialog').close();
   activeContest=null;
   document.querySelector('nav').classList.remove('open');document.querySelector('[data-action=menu]').setAttribute('aria-expanded','false');document.querySelector('[data-action=menu]').setAttribute('aria-label','展开导航');
-  const section=path==='/'?'home':path.startsWith('/platform')?'platforms':path.startsWith('/contest')?'contests':path.startsWith('/gossip')?'gossip':path.startsWith('/issue')?'issues':path==='/sources'?'sources':'';
+  const section=path==='/'?'home':path.startsWith('/platform')?'platforms':path.startsWith('/contest')?'contests':path.startsWith('/gossip')?'gossip':path==='/pigs'?'pigs':path.startsWith('/issue')?'issues':path==='/sources'?'sources':'';
   for(const a of document.querySelectorAll('[data-nav]')){if(a.dataset.nav===section)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
-  if(path==='/')renderHome();else if(path==='/gossip')renderGossip(params);else if(path.startsWith('/gossip/'))renderGossipEvent(path.split('/')[2]);else if(path==='/platforms')renderPlatforms();else if(path.startsWith('/platform/'))renderPlatform(path.split('/')[2]);else if(path==='/contests')renderContests(params);else if(path.startsWith('/contest/'))renderContest(path.split('/')[2]);else if(path==='/issues')renderIssues();else if(path.startsWith('/issue/'))renderIssue(path.split('/')[2]);else if(path==='/sources')renderSources();else if(path==='/about')renderAbout();else renderNotFound();
-  document.title=path==='/'?'算竞纪事 · 从题库到赛场':`${main.querySelector('h1')?.textContent||'总览'} · 算竞纪事`;
+  if(path==='/')renderHome();else if(path==='/pigs')renderPigs(params);else if(path==='/gossip')renderGossip(params);else if(path.startsWith('/gossip/'))renderGossipEvent(path.split('/')[2]);else if(path==='/platforms')renderPlatforms();else if(path.startsWith('/platform/'))renderPlatform(path.split('/')[2]);else if(path==='/contests')renderContests(params);else if(path.startsWith('/contest/'))renderContest(path.split('/')[2]);else if(path==='/issues')renderIssues();else if(path.startsWith('/issue/'))renderIssue(path.split('/')[2]);else if(path==='/sources')renderSources();else if(path==='/about')renderAbout();else renderNotFound();
+  document.title=path==='/pigs'?'名猪堂 · 算竞纪事':path==='/'?'算竞纪事 · 从题库到赛场':`${main.querySelector('h1')?.textContent||'总览'} · 算竞纪事`;
   window.scrollTo({top:0,behavior:'instant'});
 }
 function isBookmarked(route) {try{return JSON.parse(safeRead('chronicle-bookmarks')||'[]').includes(route);}catch{return false;}}
-function openSearch() {const d=document.getElementById('search-dialog');if(!d.open)d.showModal();search('');document.getElementById('global-search').value='';document.getElementById('global-search').focus();}
+function openSearch() {document.getElementById('pig-dialog').close();const d=document.getElementById('search-dialog');if(!d.open)d.showModal();search('');document.getElementById('global-search').value='';document.getElementById('global-search').focus();}
 function search(value) {
   const q=value.trim().toLocaleLowerCase();
-  const items=q?searchIndex.filter(i=>i.search.includes(q)).slice(0,30):[];
-  document.getElementById('search-results').innerHTML=!q?'<p class="search-hint">可以试试：西安、外卡、打星、Codeforces、北京大学。</p>':items.length?items.map(i=>link(i.route,`<span>${escape(i.kind)}</span><strong>${escape(i.title)}</strong><p>${escape(i.deck)}</p>`,'search-result')).join(''):'<p class="search-hint">没有找到相关条目。试试更短的关键词。</p>';
+  const items=q?searchIndex.filter(i=>(i.search + ' ' + (pigNames[i.pigId] || '')).toLocaleLowerCase().includes(q)).slice(0,30):[];
+  document.getElementById('search-results').innerHTML=!q?'<p class="search-hint">可以试试：名猪堂、猪自旋、西安、Codeforces、北京大学。</p>':items.length?items.map(i=>link(i.route,`<span>${escape(i.kind)}</span><strong>${escape(i.pigId ? pigName(pigPortraits.find(pig => pig.id === i.pigId)) : i.title)}</strong><p>${escape(i.deck)}</p>`,'search-result')).join(''):'<p class="search-hint">没有找到相关条目。试试更短的关键词。</p>';
 }
 document.addEventListener('click',event=>{
   if(event.target.closest('.skip')){event.preventDefault();main.focus({preventScroll:true});main.scrollIntoView();return;}
@@ -208,6 +237,10 @@ document.addEventListener('click',event=>{
   if(event.target.closest('#search-results a'))document.getElementById('search-dialog').close();
   const button=event.target.closest('[data-action]');if(!button)return;
   const action=button.dataset.action;
+  if(action==='pig-open')openPig(button.dataset.pig);
+  if(action==='pig-close')document.getElementById('pig-dialog').close();
+  if(action==='pig-prev')stepPig(-1);
+  if(action==='pig-next')stepPig(1);
   if(action==='search')openSearch();
   if(action==='close-search')document.getElementById('search-dialog').close();
   if(action==='theme'){const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;safeWrite('chronicle-theme',theme);updateThemeLabel();}
@@ -221,8 +254,28 @@ document.addEventListener('click',event=>{
 document.getElementById('global-search').addEventListener('input',e=>search(e.target.value));
 document.getElementById('search-dialog').addEventListener('click',e=>{if(e.target===e.currentTarget){const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.currentTarget.close();}});
 document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch();}});
+document.getElementById('pig-dialog').addEventListener('close', event => {
+  if (!event.currentTarget.open && location.hash.startsWith('#/pigs?')) history.replaceState(null, '', '#/pigs');
+});
+document.getElementById('pig-dialog').addEventListener('click', event => {
+  if (event.target !== event.currentTarget) return;
+  const rect = event.currentTarget.getBoundingClientRect();
+  if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) event.currentTarget.close();
+});
+document.getElementById('pig-dialog').addEventListener('keydown', event => {
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); stepPig(event.key === 'ArrowLeft' ? -1 : 1); }
+});
 window.addEventListener('hashchange',()=>{render();main.focus({preventScroll:true});});
 
 try {const response=await fetch(new URL('../data/contests.json',import.meta.url));if(!response.ok)throw new Error('archive');archive=await response.json();}catch{archiveFailed=true;}
-searchIndex=[...gossipEvents.map(event=>({kind:`吃瓜集锦 · ${event.year} · ${event.series} · ${event.station}站`,title:event.title,deck:event.summary,route:`/gossip/${event.id}`,search:gossipTerms(event)})),...platforms.map(p=>({kind:'平台列传',title:p.name,deck:p.deck,route:`/platform/${p.id}`,search:`${p.name} ${p.short} ${p.year} ${p.deck} ${p.paragraphs.join(' ')}`.toLocaleLowerCase()})),...issues.map(p=>({kind:'公共议题',title:p.title,deck:p.deck,route:`/issue/${p.id}`,search:`${p.title} ${p.year} ${p.facts.join(' ')}`.toLocaleLowerCase()})),...archive.contests.map(c=>({kind:`赛事年表 · ${c.year}`,title:c.title,deck:`${c.date} · ${c.provenance}`,route:`/contest/${c.id}`,search:contestTerms(c)}))];
+await Promise.all(pigPortraits.map(async pig => {
+  try {
+    const response = await fetch(new URL(`../data/pig-names/${pig.id}.json`, import.meta.url), { cache: 'no-cache' });
+    if (!response.ok) throw new Error('pig-name');
+    const { remark } = await response.json();
+    if (typeof remark !== 'string' || remark.trim().length > 40) throw new Error('pig-name');
+    if (remark.trim()) pigNames[pig.id] = remark.trim();
+  } catch { pigNamesFailed = true; }
+}));
+searchIndex=[...pigPortraits.map(pig=>({pigId:pig.id,kind:'名猪堂 · 表情包',title:pig.name,deck:pig.alt,route:`/pigs?show=${pig.id}`,search:`名猪堂 ${pig.name} ${pig.alt}`.toLocaleLowerCase()})),...gossipEvents.map(event=>({kind:`吃瓜集锦 · ${event.year} · ${event.series} · ${event.station}站`,title:event.title,deck:event.summary,route:`/gossip/${event.id}`,search:gossipTerms(event)})),...platforms.map(p=>({kind:'平台列传',title:p.name,deck:p.deck,route:`/platform/${p.id}`,search:`${p.name} ${p.short} ${p.year} ${p.deck} ${p.paragraphs.join(' ')}`.toLocaleLowerCase()})),...issues.map(p=>({kind:'公共议题',title:p.title,deck:p.deck,route:`/issue/${p.id}`,search:`${p.title} ${p.year} ${p.facts.join(' ')}`.toLocaleLowerCase()})),...archive.contests.map(c=>({kind:`赛事年表 · ${c.year}`,title:c.title,deck:`${c.date} · ${c.provenance}`,route:`/contest/${c.id}`,search:contestTerms(c)}))];
 render();
