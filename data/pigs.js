@@ -12,4 +12,10 @@ export const pigPortraits = [
     alt: '猪撕卡：一只笑眯眯的小猪把一张紫色卡片撕成两半。' },
   { id: 'qiu-si-yu', name: '秋死鱼', image: './assets/images/pigs/qiu-si-yu.jpg', width: 1254, height: 1254,
     alt: '秋死鱼：秋日溪水里趴着一只小猪和一条翻肚皮的鱼，岸边木牌写着今日份一条鱼。' },
+  { id: 'zhu-zhen-ao', name: '猪震澳', image: './assets/images/pigs/zhu-zhen-ao.jpg', width: 1280, height: 1024,
+    alt: '猪震澳：小猪站在标有澳大利亚的地球上，身旁是悉尼歌剧院和一只飞起的袋鼠。' },
+  { id: 'wang-tian-zhu', name: '望天猪', image: './assets/images/pigs/wang-tian-zhu.jpg', width: 2368, height: 1824,
+    alt: '望天猪：戴着圆框眼镜的小猪抬头望天，周围飘着白云、太阳和音符。' },
+  { id: 'zhu-xuan-wen', name: '猪选文', image: './assets/images/pigs/zhu-xuan-wen.jpg', width: 1254, height: 1254,
+    alt: '猪选文：流着眼泪的小猪趴在书桌前，身旁摆着毛笔、卷轴、书本、青铜鼎和地球仪。' },
 ];
